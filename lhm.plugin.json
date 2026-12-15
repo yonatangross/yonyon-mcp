@@ -1,0 +1,8 @@
+{
+  "identifier": "yonyon-ai-mcp",
+  "name": "yonyon.ai MCP",
+  "version": "1.14.0",
+  "description": "Ask Yonatan Gross, browse projects, check website HTML for agent readiness, read posts and guides, see offers, or book a free intro call. No auth.",
+  "homepage": "https://yonyon.ai",
+  "cloudEndpoint": "https://yonyon.ai/mcp"
+}
