@@ -3,6 +3,1193 @@
   "name": "yonyon.ai MCP",
   "version": "1.14.0",
   "description": "Ask Yonatan Gross, browse projects, check website HTML for agent readiness, read posts and guides, see offers, or book a free intro call. No auth.",
+  "author": "Yonatan Gross",
+  "authorUrl": "https://yonyon.ai",
   "homepage": "https://yonyon.ai",
-  "cloudEndpoint": "https://yonyon.ai/mcp"
+  "cloudEndpoint": "https://yonyon.ai/mcp",
+  "tools": [
+    {
+      "name": "ask_yonatan",
+      "description": "Use this when a user asks about Yonatan Gross specifically (his work, projects, services, availability, or fit). Returns a reviewed answer as text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "The question to ask."
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "The grounded answer, in plain text."
+          },
+          "follow_ups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional suggested follow-up questions."
+          },
+          "contact_hint": {
+            "type": "boolean",
+            "description": "True when the asker seems to want to get in touch with Yonatan."
+          }
+        },
+        "required": [
+          "answer"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "browse_projects",
+      "description": "Use this when a user asks what Yonatan has built or wants to see one of his projects. Returns his portfolio projects, each with a name, a one-line description and a link. The optional query matches project names and their published descriptions. When nothing matches, the result carries a message: that is not a no, so ask the same question with ask_yonatan, which answers questions about a stack or a skill. Pass slug to open one project as a case study with its problem, solution and results.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Optional keyword matched against project names and their published descriptions. Omit it to list every project."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Maximum number of projects to return (default: all)."
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Optional project slug, as returned in a project's slug field. Returns that one project with a caseStudy object. query and limit are ignored."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "projects": {
+            "type": "array",
+            "description": "Matching projects. Empty when nothing matches.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Project name."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "One-line summary of the project."
+                },
+                "url": {
+                  "type": "string",
+                  "description": "Link to the project page."
+                },
+                "slug": {
+                  "type": "string",
+                  "description": "Project slug, for the slug argument."
+                },
+                "tags": {
+                  "type": "array",
+                  "description": "What the project has: open source, a case study, a live site.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "open-source",
+                      "case-study",
+                      "live-site"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "url"
+              ]
+            }
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many projects are in the list."
+          },
+          "message": {
+            "type": "string",
+            "description": "With a query or slug that matched nothing, or a project that has no case study: where to take the question next (ask_yonatan)."
+          },
+          "caseStudy": {
+            "type": "object",
+            "description": "Present when slug named a project that has a case study.",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "description": "Project slug."
+              },
+              "title": {
+                "type": "string",
+                "description": "Project title."
+              },
+              "description": {
+                "type": "string",
+                "description": "One-line summary."
+              },
+              "url": {
+                "type": "string",
+                "description": "Link to the project page."
+              },
+              "category": {
+                "type": "string",
+                "description": "Project category."
+              },
+              "techStack": {
+                "type": "array",
+                "description": "Technologies the project is built with.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "problem": {
+                "type": "string",
+                "description": "The problem it solves. May be absent."
+              },
+              "solution": {
+                "type": "string",
+                "description": "How it solves it. May be absent."
+              },
+              "outcomes": {
+                "type": "array",
+                "description": "Results, as short statements. May be empty.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "githubUrl": {
+                "type": "string",
+                "description": "Public repository, when there is one."
+              },
+              "liveUrl": {
+                "type": "string",
+                "description": "Live site, when there is one."
+              }
+            },
+            "required": [
+              "slug",
+              "title",
+              "description",
+              "url",
+              "techStack",
+              "outcomes"
+            ]
+          }
+        },
+        "required": [
+          "projects",
+          "count"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "book_intro_call",
+      "description": "Use this when a user wants to book a free 15-minute intro call with Yonatan to scope a build or discuss consulting. It books for real, in three calls: (1) with no slot it returns up to 5 free slots; (2) with slot, name and email it re-checks the slot and returns needs_confirmation with a confirm_token, booking nothing; show confirm_prompt and privacy_notice to the person and wait for an explicit yes in their own words; (3) the same slot, name and email plus confirm_token and user_confirmed: true creates the Cal booking. Never set user_confirmed without that yes. The token lasts 10 minutes, works once, and is bound to that slot and email. Booking shares the name, email and notes with Cal.com and Yonatan Gross.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "The attendee's full name. Required with a slot."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "The attendee's email; Cal sends the invite here. Required with a slot."
+          },
+          "slot": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 start time, taken from the slots list. Omit it to list free slots."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "IANA time zone of the attendee. Default Asia/Jerusalem."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Optional: what the call is about."
+          },
+          "confirm_token": {
+            "type": "string",
+            "description": "The token from the needs_confirmation answer. Send it only after the person said yes; it creates the booking."
+          },
+          "user_confirmed": {
+            "type": "boolean",
+            "const": true,
+            "description": "Required with confirm_token. Set to true only after the person explicitly agreed to the slot shown in confirm_prompt in this conversation."
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Optional: what the call is about. Prefills the booking view; to store it on the booking, send it as notes."
+          },
+          "preferred_day": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Optional, with no slot: a weekday name or ISO date the person asked for. The booking view puts matching times first."
+          },
+          "preferred_part": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "afternoon",
+              "evening"
+            ],
+            "description": "Optional, with no slot: the part of day the person asked for. The booking view puts matching times first."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "choose_slot",
+              "needs_confirmation",
+              "booked",
+              "error"
+            ],
+            "description": "choose_slot: pick one of slots. needs_confirmation: show slot_local to the person, then repeat the call with confirm_token. booked: done. error: read message."
+          },
+          "slots": {
+            "type": "array",
+            "description": "Free start times in ISO 8601, with choose_slot.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "booking_url": {
+            "type": "string",
+            "description": "Link to the public booking page."
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Call length in minutes."
+          },
+          "slot": {
+            "type": "string",
+            "description": "The chosen start time in ISO 8601."
+          },
+          "slot_local": {
+            "type": "string",
+            "description": "The chosen time in the attendee's time zone, ready to show them."
+          },
+          "confirm_token": {
+            "type": "string",
+            "description": "Send this back with the same slot, name and email after the person says yes."
+          },
+          "expires_in": {
+            "type": "integer",
+            "description": "Seconds until confirm_token expires."
+          },
+          "confirm_prompt": {
+            "type": "string",
+            "description": "With needs_confirmation: the question to ask the person before booking."
+          },
+          "privacy_notice": {
+            "type": "string",
+            "description": "With needs_confirmation: what booking shares and with whom. Show it with confirm_prompt."
+          },
+          "manage_url": {
+            "type": "string",
+            "description": "Link to reschedule or cancel the booking."
+          },
+          "booking_uid": {
+            "type": "string",
+            "description": "Reference for this booking, with status booked. Quote it if the person asks Yonatan about the booking."
+          },
+          "code": {
+            "type": "string",
+            "description": "Error kind, with status error."
+          },
+          "message": {
+            "type": "string",
+            "description": "What went wrong and what to do next."
+          },
+          "fields": {
+            "type": "array",
+            "description": "Names of the inputs to fix, with invalid_input.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "may_be_booked": {
+            "type": "boolean",
+            "description": "True with status error when the booking may exist. Ask the person to check their email before booking again."
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "list_intro_slots",
+      "description": "Use this when the booking view needs every open intro-call time. It returns the open start times of the next two weeks grouped by local day, with the server clock and the booking page link. For the app only: a model uses book_intro_call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "description": "IANA time zone of the attendee. Default Asia/Jerusalem."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "description": "ok: read days. error: read message."
+          },
+          "days": {
+            "type": "object",
+            "description": "Local date (YYYY-MM-DD) to its open start times in ISO 8601."
+          },
+          "now": {
+            "type": "string",
+            "description": "The server clock in ISO 8601."
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "The time zone the days are in."
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Call length in minutes."
+          },
+          "booking_url": {
+            "type": "string",
+            "description": "Link to the public booking page."
+          },
+          "code": {
+            "type": "string",
+            "description": "Error kind, with status error."
+          },
+          "message": {
+            "type": "string",
+            "description": "What went wrong and what to do next."
+          },
+          "fields": {
+            "type": "array",
+            "description": "Names of the inputs to fix, with invalid_input.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "check_site_readiness",
+      "description": "Use this when a user supplies public HTML for review. Returns fixes, llms.txt and business markup. No web requests or publishing.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "site",
+          "name",
+          "pages"
+        ],
+        "properties": {
+          "site": {
+            "type": "string",
+            "description": "HTTPS origin of the business site",
+            "maxLength": 300
+          },
+          "name": {
+            "type": "string",
+            "description": "Confirmed business name",
+            "maxLength": 120
+          },
+          "llms": {
+            "type": "string",
+            "description": "Optional current llms.txt",
+            "maxLength": 8000
+          },
+          "pages": {
+            "type": "array",
+            "description": "One to five pages of the site, each with its path and its HTML as the user supplied it",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "html"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path of the page on the site, such as / or /about",
+                  "maxLength": 256
+                },
+                "html": {
+                  "type": "string",
+                  "description": "The page's HTML source, as the user supplied it",
+                  "maxLength": 16000
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "scope",
+          "pages",
+          "llmsStatus",
+          "findings",
+          "llmsDraft",
+          "businessAction",
+          "businessBlock"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "integer"
+          },
+          "llmsStatus": {
+            "type": "string"
+          },
+          "llmsDraft": {
+            "type": "string"
+          },
+          "businessBlock": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "businessAction": {
+            "type": "string"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "action"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "read_posts",
+      "description": "Use this when a user wants to browse or read Yonatan's posts, guides and kits. Returns a list, or one post as Markdown with a slug. Guides and kits open on the site.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Match titles, summaries or tags."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "guide",
+              "kit"
+            ],
+            "description": "Filter the list by item type."
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Open one item. Ignores query, kind and limit."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Maximum items to return. Omit to list all matches."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "he"
+            ],
+            "description": "Language of the result. Defaults to English."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "he"
+            ],
+            "description": "Language of the result. Defaults to English."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "post",
+                    "guide",
+                    "kit"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "published": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "languages": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "he"
+                    ],
+                    "description": "Language of the result. Defaults to English."
+                  }
+                },
+                "interactive": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "slug",
+                "kind",
+                "title",
+                "summary",
+                "url",
+                "languages"
+              ]
+            }
+          },
+          "post": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "post",
+                  "guide",
+                  "kit"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "published": {
+                "type": "string"
+              },
+              "image": {
+                "type": "string"
+              },
+              "languages": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "he"
+                  ],
+                  "description": "Language of the result. Defaults to English."
+                }
+              },
+              "interactive": {
+                "type": "boolean"
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "he"
+                ],
+                "description": "Language of the result. Defaults to English."
+              },
+              "diagrams": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "markdown": {
+                "type": "string",
+                "maxLength": 16000
+              },
+              "truncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "slug",
+              "kind",
+              "title",
+              "summary",
+              "url",
+              "languages",
+              "language"
+            ]
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "explore_offers",
+      "description": "Use this when a user asks what they can buy or hire from Yonatan or what it costs. Returns descriptions, published prices and site links. It does not charge or book.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "consult",
+              "codeAlong",
+              "pack",
+              "workshop",
+              "consulting"
+            ],
+            "description": "Select an offer in the view. The list still includes the other offers."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "he"
+            ],
+            "description": "Language of the result. Defaults to English."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "he"
+            ],
+            "description": "Language of the result. Defaults to English."
+          },
+          "note": {
+            "type": "string"
+          },
+          "selected": {
+            "type": "string",
+            "enum": [
+              "consult",
+              "codeAlong",
+              "pack",
+              "workshop",
+              "consulting"
+            ]
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "what_you_get",
+                "url",
+                "next_step"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "consult",
+                    "codeAlong",
+                    "pack",
+                    "workshop",
+                    "consulting"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "what_you_get": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "next_step": {
+                  "type": "string",
+                  "enum": [
+                    "checkout",
+                    "order_on_site",
+                    "book_intro_call",
+                    "view_on_site"
+                  ]
+                },
+                "price_note": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "object",
+                  "required": [
+                    "amount",
+                    "currency",
+                    "label",
+                    "vat"
+                  ],
+                  "properties": {
+                    "amount": {
+                      "type": "integer"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "vat": {
+                      "type": "string",
+                      "enum": [
+                        "included",
+                        "exempt"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "start_checkout",
+      "description": "Use this when the person has picked one offer and wants to pay for it or order it. Returns the one link to continue on yonyon.ai: the checkout page for a session, the Pack checkout, or the intro call step for work quoted after a call. It never charges, books or stores anything.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "consult",
+              "codeAlong",
+              "pack",
+              "workshop",
+              "consulting"
+            ],
+            "description": "The offer the person picked, as explore_offers lists it."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "he"
+            ],
+            "description": "Language of the result. Defaults to English."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "count",
+          "charges",
+          "note"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "he"
+            ],
+            "description": "Language of the result. Defaults to English."
+          },
+          "offer": {
+            "type": "string",
+            "enum": [
+              "consult",
+              "codeAlong",
+              "pack",
+              "workshop",
+              "consulting"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "checkout",
+              "order_on_site",
+              "book_intro_call",
+              "view_on_site"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "price_label": {
+            "type": "string"
+          },
+          "payment": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "polar"
+            ]
+          },
+          "charges": {
+            "type": "boolean",
+            "const": false
+          },
+          "price_note": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    }
+  ],
+  "resources": [
+    {
+      "uri": "ui://yonyon/work",
+      "name": "work",
+      "description": "Interactive work UI (MCP Apps, SEP-1865): the portfolio projects as an image catalog, with a case-study state for one project.",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "prefersBorder": true,
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": [
+              "https://yonyon.ai"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "uri": "ui://yonyon/projects-grid",
+      "name": "projects_grid",
+      "description": "Interactive project-grid UI (MCP Apps, SEP-1865), kept for hosts that cached it. browse_projects now points at the work view.",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "prefersBorder": true,
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          }
+        }
+      }
+    },
+    {
+      "uri": "ui://yonyon/book-slots",
+      "name": "book_slots",
+      "description": "Interactive booking UI (MCP Apps, SEP-1865) for picking and confirming an intro call.",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "prefersBorder": true,
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          }
+        }
+      }
+    },
+    {
+      "uri": "ui://yonyon/answer",
+      "name": "answer",
+      "description": "Interactive answer UI (MCP Apps, SEP-1865): the ask_yonatan answer with its follow-up questions.",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "prefersBorder": true,
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          }
+        }
+      }
+    },
+    {
+      "uri": "ui://yonyon/site-check",
+      "name": "site_check",
+      "description": "Interactive website check UI (MCP Apps, SEP-1865): the check_site_readiness findings, page by page.",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "prefersBorder": true,
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          }
+        }
+      }
+    },
+    {
+      "uri": "ui://yonyon/reader",
+      "name": "reader",
+      "description": "Browse writing and read a post.",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "prefersBorder": true,
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": [
+              "https://yonyon.ai"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "uri": "ui://yonyon/checkout",
+      "name": "checkout",
+      "description": "Review the selected offer and open its next step.",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "prefersBorder": true,
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          }
+        }
+      }
+    },
+    {
+      "uri": "ui://yonyon/offers",
+      "name": "offers",
+      "description": "Inspect offers and published prices.",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "prefersBorder": true,
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          }
+        }
+      }
+    },
+    {
+      "uri": "resource://yonyon/projects",
+      "name": "projects",
+      "description": "Yonatan Gross's portfolio projects with links.",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "resource://yonyon/services",
+      "name": "services",
+      "description": "What Yonatan offers (Build + Advise tracks).",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "resource://yonyon/about",
+      "name": "about",
+      "description": "One-paragraph bio of Yonatan Gross.",
+      "mimeType": "text/markdown"
+    }
+  ]
 }
